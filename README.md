@@ -225,6 +225,7 @@ These figures reflect baseline (idle) cost. DynamoDB consumption, and therefore 
 * **Exposed API surface:** The OpenAPI specs in `cdk/api/` expose every route Tractus-X serves on the management, protocol, public data-plane and health contexts, with request validation on parameters and bodies. For production, remove the routes your applications do not call. After an EDC upgrade, regenerate the specs with `scripts/regenerate-api-specs.py`. The internal control APIs between the planes, version details, and the data-plane management and consumer proxy contexts are not exposed. The federated catalog is not supported: its catalog context is not configured and Tractus-X ships it disabled.
 * **Open transfers accrue provider cost:** Pull transfers remain `STARTED` until explicitly terminated. On DynamoDB connectors, each open transfer keeps a provider-side data-plane flow active and consuming DynamoDB. Terminate transfers you no longer need via the Management API. See [Open Transfers and DynamoDB Cost](docs/open-transfers-and-dynamodb-cost.md).
 * **Fargate Spot availability:** In `development` profile, Spot capacity constraints may cause deployment delays during updates. Retry or use `production` profile for guaranteed placement.
+* **Deployment metrics:** Each stack description carries the tracking code `uksb-zztpcusg9e`, so AWS can count deployments of this sample. No other data is collected. To opt out, remove the code in `cdk/lib/deployment-metrics.ts` before you deploy.
 
 ## Learn More
 

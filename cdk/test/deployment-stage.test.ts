@@ -191,3 +191,21 @@ describe("DeploymentStage portal lifecycle", () => {
     });
   });
 });
+
+describe("DeploymentStage deployment metrics", () => {
+  test("every stack carries the tracking code with its kind", () => {
+    const s = stage(true);
+    const tags = s.node.children
+      .filter((c): c is Stack => c instanceof Stack)
+      .map(
+        (c) =>
+          /\(uksb-zztpcusg9e\)\(tag:([a-z-]+)\)$/.exec(
+            c.templateOptions.description ?? "",
+          )?.[1],
+      );
+    expect(tags).not.toContain(undefined);
+    expect(new Set(tags)).toEqual(
+      new Set(["shared-infra", "connector", "basyx"]),
+    );
+  });
+});

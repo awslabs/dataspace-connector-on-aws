@@ -26,6 +26,7 @@ import {
   persistenceTypesInUse,
   resolveDeploymentName,
 } from "./config/config";
+import { stackDescription } from "./deployment-metrics";
 
 export interface PipelineStackProps extends StackProps {
   readonly pipelineConfig: PipelineYaml;
@@ -49,7 +50,10 @@ export function runtimeJarTasks(
 
 export class PipelineStack extends Stack {
   constructor(scope: Construct, id: string, props: PipelineStackProps) {
-    super(scope, id, props);
+    super(scope, id, {
+      ...props,
+      description: stackDescription("pipeline"),
+    });
 
     const config = props.pipelineConfig;
     const deploymentName = resolveDeploymentName(config);

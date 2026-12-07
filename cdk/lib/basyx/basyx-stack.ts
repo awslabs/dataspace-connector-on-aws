@@ -89,6 +89,7 @@ import {
 } from "./names";
 import { CONTROL_PLANE_PORTS } from "../config/port-mappings";
 import { DtrOffer } from "../constructs/dtr-offer";
+import { stackDescription } from "../deployment-metrics";
 
 export interface BasyxAlb {
   readonly dnsName: string;
@@ -112,7 +113,10 @@ export interface BasyxStackProps extends StackProps {
 /** One BPNL's BaSyx Go services (DTR, optionally the Submodel Repository). */
 export class BasyxStack extends Stack {
   constructor(scope: Construct, id: string, props: BasyxStackProps) {
-    super(scope, id, props);
+    super(scope, id, {
+      ...props,
+      description: stackDescription("basyx"),
+    });
 
     const { alb, bpnl, deploymentName, entry, vpc } = props;
     const { profile } = entry;
