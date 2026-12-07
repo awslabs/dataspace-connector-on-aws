@@ -39,6 +39,7 @@ import { EdcTokenKeyPairProvider } from "./constructs/edc-token-key-pair";
 import { PortalConnectorProvider } from "./constructs/portal-connector";
 import { DtrOfferProvider } from "./constructs/dtr-offer";
 import { BASYX_PORT } from "./basyx/names";
+import { stackDescription } from "./deployment-metrics";
 
 export interface SharedInfraStackProps extends StackProps {
   readonly config: DeploymentYaml;
@@ -77,7 +78,10 @@ export class SharedInfraStack extends Stack {
   readonly vpcLinkId: string;
 
   constructor(scope: Construct, id: string, props: SharedInfraStackProps) {
-    super(scope, id, props);
+    super(scope, id, {
+      ...props,
+      description: stackDescription("shared-infra"),
+    });
 
     const config = props.config;
 

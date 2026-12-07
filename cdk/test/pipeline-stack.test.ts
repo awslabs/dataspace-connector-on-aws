@@ -65,6 +65,12 @@ test("CodeCommit config repo is named after the deployment and seeded from seedP
   expect(seeded).toContain("deploymentName: Acme\n");
 });
 
+test("the stack description carries the tracking code with its kind", () => {
+  expect(synth({}).template.toJSON().Description).toBe(
+    "Dataspace Connector on AWS: deployment pipeline (uksb-zztpcusg9e)(tag:pipeline)",
+  );
+});
+
 test("GitHub config source creates no CodeCommit repo", () => {
   const { template } = synth({
     configSource: "github",

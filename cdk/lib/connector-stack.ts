@@ -46,6 +46,7 @@ import { EdcRuntime } from "./constructs/edc-runtime";
 import { EdcTokenKeyPair } from "./constructs/edc-token-key-pair";
 import { PortalConnector } from "./constructs/portal-connector";
 import { SharedInfraStack } from "./shared-infra-stack";
+import { stackDescription } from "./deployment-metrics";
 
 export interface ConnectorStackProps extends StackProps {
   readonly connector: ConnectorYaml;
@@ -69,7 +70,10 @@ const AURORA_HEALTH_CHECK_GRACE_PERIOD = Duration.minutes(5);
 
 export class ConnectorStack extends Stack {
   constructor(scope: Construct, id: string, props: ConnectorStackProps) {
-    super(scope, id, props);
+    super(scope, id, {
+      ...props,
+      description: stackDescription("connector"),
+    });
 
     const { connector, deployment, sharedInfra: infra, deploymentName } = props;
     const connectorId = connector.connectorId;
