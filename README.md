@@ -97,7 +97,7 @@ The templates in [`cdk/config-templates/`](cdk/config-templates/) list every key
 |---|---|---|---|
 | `appRepo` | yes | | Public GitHub repository of the app (`owner/name`). |
 | `appVersion` | yes | | Git tag, branch, or commit hash to deploy. |
-| `configSource` | | `codecommit` | `codecommit` (created by `deploy.sh`) or `github`. |
+| `configSource` | | `codecommit` | `codecommit` (created by `deploy.sh`), `github`, or `s3` (a bucket the pipeline stack creates and fills from the config `deploy.sh` deploys, for partitions without CodeCommit and CodeConnections). |
 | `configRepoName` | for `github` | | Configuration repository (`owner/name`). |
 | `connectionArn` | for `github` | | AWS CodeConnections connection ARN for that repository. |
 | `deploymentName` | | `DataspaceConnector` | Prefixes every resource (pipeline, stacks, configuration repository, secrets), so independent deployments can share one account and region. Set by `deploy.sh` and fixed after the first deploy; the pipeline fails if the config repository changes it. |

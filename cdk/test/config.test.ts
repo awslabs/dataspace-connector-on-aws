@@ -303,7 +303,7 @@ describe("loader", () => {
       configSource: "GitHub",
     });
     expect(() => loadPipelineConfig(dir)).toThrow(
-      'pipeline.yaml: configSource must be codecommit or github, got "GitHub"',
+      'pipeline.yaml: configSource must be codecommit, github or s3, got "GitHub"',
     );
   });
 });

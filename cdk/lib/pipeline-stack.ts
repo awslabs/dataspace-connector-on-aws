@@ -1,10 +1,24 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { Duration, Stack, StackProps } from "aws-cdk-lib";
+import {
+  Aws,
+  Duration,
+  Fn,
+  RemovalPolicy,
+  Stack,
+  StackProps,
+} from "aws-cdk-lib";
 import { LinuxArmBuildImage, LinuxBuildImage } from "aws-cdk-lib/aws-codebuild";
 import { Code, Repository } from "aws-cdk-lib/aws-codecommit";
 import { PipelineType } from "aws-cdk-lib/aws-codepipeline";
+import { S3Trigger } from "aws-cdk-lib/aws-codepipeline-actions";
+import {
+  BlockPublicAccess,
+  Bucket,
+  BucketEncryption,
+} from "aws-cdk-lib/aws-s3";
+import { BucketDeployment, Source } from "aws-cdk-lib/aws-s3-deployment";
 import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 
 import { Construct } from "constructs";
@@ -63,15 +77,17 @@ export class PipelineStack extends Stack {
         ? CodePipelineSource.connection(config.configRepoName!, "main", {
             connectionArn: config.connectionArn!,
           })
-        : CodePipelineSource.codeCommit(
-            new Repository(this, "ConfigRepo", {
-              repositoryName: `${deploymentName}-config`,
-              description:
-                "Configuration repository for Dataspace Connector on AWS deployments",
-              code: Code.fromDirectory(props.seedPath, "main"),
-            }),
-            "main",
-          );
+        : config.configSource === "s3"
+          ? this.s3ConfigSource(props.seedPath)
+          : CodePipelineSource.codeCommit(
+              new Repository(this, "ConfigRepo", {
+                repositoryName: `${deploymentName}-config`,
+                description:
+                  "Configuration repository for Dataspace Connector on AWS deployments",
+                code: Code.fromDirectory(props.seedPath, "main"),
+              }),
+              "main",
+            );
 
     const jarTasks = runtimeJarTasks(
       persistenceTypesInUse(props.deploymentConfig),
@@ -82,13 +98,16 @@ export class PipelineStack extends Stack {
       buildEnvironment: { buildImage: LinuxBuildImage.STANDARD_7_0 },
       installCommands: ["n 24"],
       commands: [
+        // A copy of the config as checked out, before the app clone lands next to it: the
+        // seed of a config bucket, so self-mutation keeps the object key deploy.sh wrote.
+        `SEED_PATH=$(mktemp -d)/config && cp -R . "$SEED_PATH"`,
         `APP_VERSION=$(python3 -c "import yaml; print(yaml.safe_load(open('pipeline.yaml'))['appVersion'])")`,
         `echo "Using app version: $APP_VERSION"`,
         `git clone https://github.com/${config.appRepo}.git app`,
         `cd app && git checkout "$APP_VERSION"`,
         `cd edc && ./gradlew clean ${jarTasks}`,
         `cd ../cdk && npm ci --ignore-scripts && npx tsc`,
-        `npx cdk synth --app 'node dist/app.js' --context config-path=../.. --context deployment-name=${deploymentName}`,
+        `npx cdk synth --app 'node dist/app.js' --context config-path=../.. --context seed-path="$SEED_PATH" --context deployment-name=${deploymentName}`,
       ],
       primaryOutputDirectory: "app/cdk/build/cdk.out",
     });
@@ -126,8 +145,35 @@ export class PipelineStack extends Stack {
     stage.addPre(cleanUp);
   }
 
+  /**
+   * The config as a zip in a versioned bucket, for partitions without
+   * CodeCommit or CodeConnections. The stack writes the zip from the config it
+   * deploys, so a config change is a deploy.sh run, which then starts the
+   * pipeline; the source does not poll.
+   */
+  private s3ConfigSource(seedPath: string): CodePipelineSource {
+    const bucket = new Bucket(this, "ConfigBucket", {
+      versioned: true,
+      encryption: BucketEncryption.S3_MANAGED,
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      enforceSSL: true,
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+    const config = new BucketDeployment(this, "Config", {
+      sources: [Source.asset(seedPath)],
+      destinationBucket: bucket,
+      extract: false,
+      prune: false,
+    });
+    return CodePipelineSource.s3(bucket, Fn.select(0, config.objectKeys), {
+      actionName: "Config",
+      trigger: S3Trigger.NONE,
+    });
+  }
+
   private stackArn(stackName: string): string {
-    return `arn:aws:cloudformation:${this.region}:${this.account}:stack/${stackName}/*`;
+    return `arn:${Aws.PARTITION}:cloudformation:${this.region}:${this.account}:stack/${stackName}/*`;
   }
 
   /**

@@ -41,7 +41,7 @@ if [ -z "${1:-}" ] && [ ! -d "${CONFIG_PATH}" ]; then
   DEPLOYMENT_NAME=$(ask "Deployment name" "DataspaceConnector")
   APP_REPO=$(ask "App repository" "awslabs/dataspace-connector-on-aws")
   APP_VERSION=$(ask "App version" "$(git describe --tags --exact-match 2>/dev/null || git symbolic-ref --short HEAD 2>/dev/null || echo main)")
-  CONFIG_SOURCE=$(ask "Config repository provider (codecommit or github)" "codecommit")
+  CONFIG_SOURCE=$(ask "Config source (codecommit, github or s3)" "codecommit")
   if [ "${CONFIG_SOURCE}" = "github" ]; then
     CONFIG_REPO_NAME=$(ask "Config repository (owner/name)")
     CONNECTION_ARN=$(ask "CodeConnections connection ARN")
@@ -107,7 +107,11 @@ npx cdk bootstrap
 CDK_DEFAULT_ACCOUNT=$(aws sts get-caller-identity --query Account --output text) CDK_DEFAULT_REGION="${AWS_REGION}" \
   npx cdk deploy "${DEPLOYMENT_NAME}PipelineStack" --context "config-path=${CONFIG_PATH}" --context "seed-path=${CONFIG_PATH}"
 
-if [ "${CONFIG_SOURCE}" = "github" ]; then
+if [ "${CONFIG_SOURCE}" = "s3" ]; then
+  # The stack wrote the config to its bucket; the source does not poll.
+  aws codepipeline start-pipeline-execution --name "${DEPLOYMENT_NAME}Pipeline" > /dev/null
+  echo "Pipeline deployed and started. Run ./deploy.sh ${CONFIG_PATH} again after a config change."
+elif [ "${CONFIG_SOURCE}" = "github" ]; then
   echo "Pipeline deployed. Push the contents of ${CONFIG_PATH} to your GitHub config repository to trigger deployments."
 else
   echo "Pipeline deployed. Clone ${DEPLOYMENT_NAME}-config, edit it and push to trigger deployments."

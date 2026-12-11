@@ -1,6 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+import { Aws } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { ApiGatewayDomain } from "aws-cdk-lib/aws-route53-targets";
 import { ARecord, IHostedZone, RecordTarget } from "aws-cdk-lib/aws-route53";
@@ -59,7 +60,7 @@ export class EdcApi extends Construct {
                 actions: ["execute-api:Invoke"],
                 effect: Effect.ALLOW,
                 principals,
-                resources: ["arn:aws:execute-api:*"],
+                resources: [`arn:${Aws.PARTITION}:execute-api:*`],
               }),
             ],
           });

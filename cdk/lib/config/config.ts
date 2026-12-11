@@ -53,8 +53,8 @@ export type BasyxService = (typeof BASYX_SERVICES)[number];
 export interface PipelineYaml {
   readonly appRepo: string;
   readonly appVersion: string;
-  /** Default "codecommit". */
-  readonly configSource?: "codecommit" | "github";
+  /** Default "codecommit". "s3" reads `config.zip` from a bucket the pipeline stack creates. */
+  readonly configSource?: "codecommit" | "github" | "s3";
   /** External repo (owner/name) for configSource=github. For codecommit the repo is derived as `${deploymentName}-config`. */
   readonly configRepoName?: string;
   readonly connectionArn?: string;
@@ -541,10 +541,10 @@ export function loadPipelineConfig(configPath: string): PipelineYaml {
   rejectUnknownKeys(pipeline, PIPELINE_KEY_SPEC, "pipeline.yaml");
   if (
     pipeline.configSource !== undefined &&
-    !["codecommit", "github"].includes(pipeline.configSource)
+    !["codecommit", "github", "s3"].includes(pipeline.configSource)
   ) {
     throw new Error(
-      `pipeline.yaml: configSource must be codecommit or github, got "${pipeline.configSource}"`,
+      `pipeline.yaml: configSource must be codecommit, github or s3, got "${pipeline.configSource}"`,
     );
   }
   if (

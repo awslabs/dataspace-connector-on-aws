@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import {
+  Aws,
   CfnOutput,
   Duration,
   RemovalPolicy,
@@ -188,7 +189,7 @@ export class ConnectorStack extends Stack {
     }
 
     const arn = (service: string) =>
-      `arn:aws:${service}:${this.region}:${this.account}`;
+      `arn:${Aws.PARTITION}:${service}:${this.region}:${this.account}`;
     const taskRolePolicyStatements = [
       new PolicyStatement({
         actions: ["logs:CreateLogStream", "logs:PutLogEvents"],

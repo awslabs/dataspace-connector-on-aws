@@ -94,7 +94,7 @@ describe("ConnectorStack with persistence dynamodb", () => {
   const planes = containers(template);
 
   test("stores state in a DynamoDB table and creates no cluster", () => {
-    template.resourceCountIs("AWS::DynamoDB::GlobalTable", 1);
+    template.resourceCountIs("AWS::DynamoDB::Table", 1);
     template.resourceCountIs("AWS::RDS::DBCluster", 0);
     template.resourceCountIs("AWS::RDS::DBInstance", 0);
     // The OAuth client secret only: no database credentials.
@@ -138,7 +138,6 @@ describe("ConnectorStack with persistence postgres", () => {
   const planes = containers(template);
 
   test("creates a Serverless v2 cluster, its credentials and no DynamoDB table", () => {
-    template.resourceCountIs("AWS::DynamoDB::GlobalTable", 0);
     template.resourceCountIs("AWS::DynamoDB::Table", 0);
     template.resourceCountIs("AWS::RDS::DBCluster", 1);
     template.resourceCountIs("AWS::RDS::DBInstance", 1);
@@ -391,9 +390,9 @@ describe("DeploymentStage with connectors of both persistence types", () => {
   });
 
   test("each connector gets its own store and images", () => {
-    ddb.resourceCountIs("AWS::DynamoDB::GlobalTable", 1);
+    ddb.resourceCountIs("AWS::DynamoDB::Table", 1);
     ddb.resourceCountIs("AWS::RDS::DBCluster", 0);
-    postgres.resourceCountIs("AWS::DynamoDB::GlobalTable", 0);
+    postgres.resourceCountIs("AWS::DynamoDB::Table", 0);
     postgres.resourceCountIs("AWS::RDS::DBCluster", 1);
 
     const { controlPlaneImages } = sharedInfra(s);

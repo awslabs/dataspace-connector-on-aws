@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { resolve } from "path";
-import { CustomResource, Duration, Stack } from "aws-cdk-lib";
+import { Aws, CustomResource, Duration, Stack } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
@@ -22,7 +22,7 @@ export class PortalConnectorProvider extends Construct {
     super(scope, id);
 
     const { region, account } = Stack.of(this);
-    const secretArn = `arn:aws:secretsmanager:${region}:${account}:secret:${deploymentName}`;
+    const secretArn = `arn:${Aws.PARTITION}:secretsmanager:${region}:${account}:secret:${deploymentName}`;
     const code = Code.fromAsset(resolve(__dirname, "../portal-connector"), {
       exclude: ["*.d.ts", "*.map"],
     });

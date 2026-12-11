@@ -81,6 +81,40 @@ test("GitHub config source creates no CodeCommit repo", () => {
   template.resourceCountIs("AWS::CodeCommit::Repository", 0);
 });
 
+test("S3 config source reads the config zip from a versioned bucket and creates no CodeCommit repo", () => {
+  const { template } = synth({ configSource: "s3" });
+  template.resourceCountIs("AWS::CodeCommit::Repository", 0);
+  template.hasResourceProperties("AWS::S3::Bucket", {
+    VersioningConfiguration: { Status: "Enabled" },
+  });
+  template.resourceCountIs("Custom::CDKBucketDeployment", 1);
+  const pipeline = JSON.stringify(
+    template.findResources("AWS::CodePipeline::Pipeline"),
+  );
+  expect(pipeline).toContain('"PollForSourceChanges":false');
+  expect(pipeline).toContain("S3ObjectKey");
+});
+
+test("the pipeline's own synth seeds the S3 config source with the same object key", () => {
+  // deploy.sh seeds from its config folder; the pipeline from its copy of the checkout.
+  const copy = mkdtempSync(join(tmpdir(), "seed-"));
+  cpSync(TEMPLATES, copy, { recursive: true });
+  const key = (seedPath: string) =>
+    JSON.stringify(
+      synth({ configSource: "s3" }, seedPath).template.findResources(
+        "Custom::CDKBucketDeployment",
+      ),
+    );
+  expect(key(copy)).toEqual(key(TEMPLATES));
+  const synthStep = JSON.stringify(
+    synth({ configSource: "s3" }).template.findResources(
+      "AWS::CodeBuild::Project",
+    ),
+  );
+  expect(synthStep).toContain("SEED_PATH=$(mktemp -d)/config");
+  expect(synthStep).toContain("--context seed-path=");
+});
+
 test("pipeline synth passes the deployment name to the guard", () => {
   const { template } = synth({});
   const specs = JSON.stringify(

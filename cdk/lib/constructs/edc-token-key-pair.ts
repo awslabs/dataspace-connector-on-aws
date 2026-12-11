@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-import { CustomResource, Stack } from "aws-cdk-lib";
+import { Aws, CustomResource, Stack } from "aws-cdk-lib";
 import { Construct } from "constructs";
 import { Effect, PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
@@ -62,7 +62,7 @@ exports.handler = async (event) => {
         actions: ["secretsmanager:CreateSecret", "secretsmanager:DeleteSecret"],
         effect: Effect.ALLOW,
         resources: [
-          `arn:aws:secretsmanager:${region}:${account}:secret:${deploymentName}/*/edc.transfer.proxy.token.*`,
+          `arn:${Aws.PARTITION}:secretsmanager:${region}:${account}:secret:${deploymentName}/*/edc.transfer.proxy.token.*`,
         ],
       }),
     );
